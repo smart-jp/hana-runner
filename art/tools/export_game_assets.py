@@ -1,0 +1,165 @@
+"""Export game-ready assets from art/raw (green-screen generations).
+
+Usage: python export_game_assets.py <project_root>
+
+- public/assets/*.webp     sprites sized for the game (RES x display size)
+- public/assets/hana_run.webp   run cycle spritesheet (4 frames)
+- public/icons/*.png       PWA / apple-touch icons (dog face)
+- public/splash/*.png      iOS startup images
+"""
+import os
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = sys.argv[1]
+RAW = os.path.join(ROOT, "art", "raw")
+ASSETS = os.path.join(ROOT, "public", "assets")
+ICONS = os.path.join(ROOT, "public", "icons")
+SPLASH = os.path.join(ROOT, "public", "splash")
+for d in (ASSETS, ICONS, SPLASH):
+    os.makedirs(d, exist_ok=True)
+
+RES = 1.8  # texture pixels per logical game pixel (keeps sprites crisp on retina)
+
+# display height in logical game pixels (game world is 540 wide)
+POSES = {
+    "hana_idle_hips": 130,
+    "hana_idle_wave": 132,
+    "hana_jump_takeoff": 100,
+    "hana_jump_peak": 125,
+    "hana_fall": 145,
+    "hana_doublejump": 100,
+    "hana_slide": 78,
+    "hana_hit": 118,
+    "hana_rescue": 150,
+    "hana_record": 165,
+    "hana_gameover": 108,
+    "dog_walk": 66,
+}
+RUN_FRAMES = ["hana_run_cand7", "hana_run_cand3", "hana_run_cand1", "hana_run_cand8"]
+RUN_HEIGHT = 128
+
+
+def key_full(path):
+    im = np.asarray(Image.open(path).convert("RGB")).astype(np.float32)
+    r, g, b = im[..., 0], im[..., 1], im[..., 2]
+    mx = np.maximum(r, b)
+    gness = g - mx
+    alpha = np.clip(1.0 - (gness - 40) / 60.0, 0, 1)
+    g2 = np.where(gness > 0, np.minimum(g, mx + 10), g)
+    return Image.fromarray(np.dstack([r, g2, b, alpha * 255]).astype(np.uint8), "RGBA")
+
+
+def trim(img):
+    bbox = img.getchannel("A").point(lambda a: 255 if a > 20 else 0).getbbox()
+    return img.crop(bbox)
+
+
+def fit_h(img, h):
+    h = round(h)
+    return img.resize((max(1, round(img.width * h / img.height)), h), Image.LANCZOS)
+
+
+def raw(name):
+    return os.path.join(RAW, name + ".webp")
+
+
+# ---------- sprites ----------
+for name, h in POSES.items():
+    img = fit_h(trim(key_full(raw(name))), h * RES)
+    img.save(os.path.join(ASSETS, name + ".webp"), "WEBP", quality=90, method=6)
+    print("sprite", name, img.size)
+
+frames = [fit_h(trim(key_full(raw(n))), RUN_HEIGHT * RES) for n in RUN_FRAMES]
+fw = max(f.width for f in frames)
+fh = frames[0].height
+sheet = Image.new("RGBA", (fw * len(frames), fh), (0, 0, 0, 0))
+for i, f in enumerate(frames):
+    # feet at bottom, horizontally centred
+    sheet.paste(f, (i * fw + (fw - f.width) // 2, fh - f.height), f)
+sheet.save(os.path.join(ASSETS, "hana_run.webp"), "WEBP", quality=90, method=6)
+print("run sheet", sheet.size, "frame", fw, fh)
+with open(os.path.join(ASSETS, "hana_run.json"), "w") as fp:
+    fp.write('{"frameWidth": %d, "frameHeight": %d, "frames": %d}\n' % (fw, fh, len(frames)))
+
+
+# ---------- icons ----------
+def sky(w, h):
+    top, bot = np.array([126, 200, 240]), np.array([200, 236, 255])
+    t = np.linspace(0, 1, h)[:, None]
+    col = (top * (1 - t) + bot * t).astype(np.uint8)
+    arr = np.repeat(col[:, None, :], w, axis=1)
+    return Image.fromarray(arr, "RGB").convert("RGBA")
+
+
+dog_full = key_full(raw("dog_walk"))
+W0, H0 = dog_full.size
+# head region of the dog generation (relative coords, tuned for dog_walk)
+HEAD_BOX = (0.0, 0.24, 0.94, 0.52)  # includes shoulders so no hard cut is visible
+HEAD_CX = 0.70  # face centre x in the original image
+head = dog_full.crop((int(W0 * HEAD_BOX[0]), int(H0 * HEAD_BOX[1]), int(W0 * HEAD_BOX[2]), int(H0 * HEAD_BOX[3])))
+
+
+def icon(size, head_frac):
+    img = sky(size, size)
+    d = ImageDraw.Draw(img)
+    # green hill
+    d.ellipse((-size * 0.3, size * 0.78, size * 1.3, size * 1.6), fill=(110, 190, 90, 255))
+    hd = fit_h(head, size * head_frac)
+    # bottom of the crop (where the body was cut) goes past the icon edge
+    cx = (HEAD_CX - HEAD_BOX[0]) / (HEAD_BOX[2] - HEAD_BOX[0])
+    img.alpha_composite(hd, (int(size * 0.5 - hd.width * cx), int(size - hd.height * 0.93)))
+    return img.convert("RGB")
+
+
+icon(180, 0.98).save(os.path.join(ICONS, "apple-touch-icon.png"))
+icon(192, 0.98).save(os.path.join(ICONS, "icon-192.png"))
+icon(512, 0.98).save(os.path.join(ICONS, "icon-512.png"))
+icon(512, 0.80).save(os.path.join(ICONS, "icon-maskable-512.png"))
+icon(64, 0.98).save(os.path.join(ICONS, "favicon-64.png"))
+print("icons ok")
+
+# ---------- iOS splash screens ----------
+# (width, height, device-width, device-height, dpr)
+DEVICES = [
+    (1320, 2868, 440, 956, 3),  # 16 Pro Max
+    (1206, 2622, 402, 874, 3),  # 16 Pro
+    (1290, 2796, 430, 932, 3),  # 14/15 Pro Max, 15/16 Plus
+    (1179, 2556, 393, 852, 3),  # 14/15 Pro, 15/16
+    (1284, 2778, 428, 926, 3),  # 12/13 Pro Max, 14 Plus
+    (1170, 2532, 390, 844, 3),  # 12/13/14, 12/13 Pro
+    (1080, 2340, 360, 780, 3),  # 12/13 mini
+    (1125, 2436, 375, 812, 3),  # X/XS/11 Pro
+    (1242, 2688, 414, 896, 3),  # XS Max/11 Pro Max
+    (828, 1792, 414, 896, 2),  # XR/11
+    (750, 1334, 375, 667, 2),  # SE 2/3, 8
+]
+font_path = "/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf"
+hana = trim(key_full(raw("hana_idle_wave")))
+dog = trim(key_full(raw("dog_walk")))
+links = []
+for w, h, dw, dh, dpr in DEVICES:
+    img = sky(w, h)
+    d = ImageDraw.Draw(img)
+    d.ellipse((-w * 0.4, h * 0.66, w * 1.4, h * 1.3), fill=(110, 190, 90, 255))
+    hs = fit_h(hana, h * 0.24)
+    ds = fit_h(dog, h * 0.12)
+    base = int(h * 0.70)
+    img.alpha_composite(hs, (int(w * 0.5 - hs.width * 0.75), base - hs.height))
+    img.alpha_composite(ds, (int(w * 0.5 + hs.width * 0.05), base - ds.height))
+    font = ImageFont.truetype(font_path, int(w * 0.11))
+    text = "Hana Runner"
+    tw = d.textlength(text, font=font)
+    ty = int(h * 0.26)
+    d.text(((w - tw) / 2 + w * 0.006, ty + w * 0.008), text, font=font, fill=(40, 90, 140, 255))
+    d.text(((w - tw) / 2, ty), text, font=font, fill=(255, 255, 255, 255))
+    fn = f"splash-{w}x{h}.png"
+    img.convert("RGB").save(os.path.join(SPLASH, fn), optimize=True)
+    links.append(
+        f'<link rel="apple-touch-startup-image" href="splash/{fn}" media="(device-width: {dw}px) and (device-height: {dh}px) and (-webkit-device-pixel-ratio: {dpr}) and (orientation: portrait)">'
+    )
+with open(os.path.join(ROOT, "art", "splash_links.html"), "w") as fp:
+    fp.write("\n".join(links) + "\n")
+print("splash ok", len(links))
