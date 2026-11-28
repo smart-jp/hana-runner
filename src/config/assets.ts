@@ -18,6 +18,7 @@ export const SPRITES = {
   hana_record: { file: 'assets/hana_record.webp', height: 165 },
   hana_gameover: { file: 'assets/hana_gameover.webp', height: 108 },
   dog_walk: { file: 'assets/dog_walk.webp', height: 66 },
+  dog_jump: { file: 'assets/dog_jump.webp', height: 63 },
 } as const;
 
 export type SpriteKey = keyof typeof SPRITES;
@@ -30,6 +31,16 @@ export const RUN_SHEET = {
   frameHeight: 230,
   frames: 4,
   height: 128,
+};
+
+/** Galope de Micaela (spritesheet). height = alto del cuadro en px del mundo. */
+export const DOG_RUN_SHEET = {
+  key: 'dog_run',
+  file: 'assets/dog_run.webp',
+  frameWidth: 145,
+  frameHeight: 133,
+  frames: 4,
+  height: 74,
 };
 
 /** Escala extra de Hana y el perrito en el juego (1 = alturas de arriba tal cual). */

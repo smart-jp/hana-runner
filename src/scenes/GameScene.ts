@@ -545,7 +545,7 @@ export class GameScene extends Phaser.Scene {
     this.puff(PLAYER_X, this.groundY, 6);
     this.floatText(PLAYER_X, this.groundY - 190, '¡Te tengo!', '#ffffff');
 
-    // el perrito "jala" a Hana de vuelta
+    // Micaela "jala" a Hana de vuelta
     p.setPose('hana_rescue');
     p.sprite.setAlpha(1);
     const startY = kind === 'fall' ? this.groundY + 120 : p.y;

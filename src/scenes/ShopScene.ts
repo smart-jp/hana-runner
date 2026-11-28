@@ -26,7 +26,7 @@ export class ShopScene extends Phaser.Scene {
     const dog = this.add.image(cx + 80, L.worldH * 0.55, 'dog_walk').setOrigin(0.5, 1);
     dog.setScale((SPRITES.dog_walk.height * 1.6) / dog.height);
 
-    text(this, cx, L.worldH * 0.55 + 70, 'Próximamente: ropa para Hana,\ncollares y nuevos perritos', 26, '#ffffff').setLineSpacing(8);
+    text(this, cx, L.worldH * 0.55 + 70, 'Próximamente: ropa para Hana\ny collares para Micaela', 26, '#ffffff').setLineSpacing(8);
 
     button(this, cx, L.worldH - L.safeBottom - 90, 220, 64, '← Volver', () => this.scene.start('Menu'), {
       color: 0x8ecae6,

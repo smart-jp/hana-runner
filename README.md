@@ -1,6 +1,6 @@
 # Hana Runner 🏃‍♀️🐶
 
-Endless runner casual para iPhone, hecho como PWA. Hana y su perrito Boston terrier persiguen a un ganso gruñón que se robó el juguete favorito del perrito.
+Endless runner casual para iPhone, hecho como PWA. Hana y su perrita Boston terrier, Micaela, persiguen a un ganso gruñón que se robó el juguete favorito de Micaela.
 
 ## Cómo se juega
 
@@ -82,6 +82,6 @@ Escenas, loader, animaciones por spritesheet, tweens y un renderer WebGL que man
 
 - [x] MVP: mecánicas, zona Ciudad, perrito (imán + segunda vida), ganso, PWA instalable
 - [x] Dos premios: huesitos y monedas doradas
-- [ ] Animación de carrera del perrito (sprites)
+- [x] Animación de galope y salto de Micaela
 - [ ] Más zonas (tejados, cielo de nubes) con transición
 - [ ] Tienda (ropa, collares), 3 perritos desbloqueables, misiones

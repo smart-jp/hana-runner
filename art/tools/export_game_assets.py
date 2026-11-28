@@ -85,6 +85,30 @@ with open(os.path.join(ASSETS, "hana_run.json"), "w") as fp:
     fp.write('{"frameWidth": %d, "frameHeight": %d, "frames": %d}\n' % (fw, fh, len(frames)))
 
 
+# ---------- Micaela (perrita): galope + salto, misma escala que dog_walk ----------
+walk_h = trim(key_full(raw("dog_walk"))).height
+dog_k = POSES["dog_walk"] * RES / walk_h  # px de textura por px de la imagen original
+# cada generación salió a un tamaño un poco distinto: corrección por cuadro
+DOG_RUN_FIX = [1.3, 1.0, 1.0, 1.0]  # escala
+DOG_RUN_LIFT = [0.14, 0.0, 0.0, 0.06]  # cuánto se eleva (fracción del alto) en los cuadros en el aire
+dframes = [trim(key_full(raw(f"dog_run{i}"))) for i in range(1, 5)]
+dframes = [
+    f.resize((round(f.width * dog_k * k), round(f.height * dog_k * k)), Image.LANCZOS) for f, k in zip(dframes, DOG_RUN_FIX)
+]
+dfw = max(f.width for f in dframes)
+base_h = max(f.height for f in dframes)
+dfh = round(base_h * (1 + max(DOG_RUN_LIFT)))
+dsheet = Image.new("RGBA", (dfw * len(dframes), dfh), (0, 0, 0, 0))
+for i, f in enumerate(dframes):
+    lift = round(base_h * DOG_RUN_LIFT[i])
+    dsheet.paste(f, (i * dfw + (dfw - f.width) // 2, dfh - f.height - lift), f)
+dsheet.save(os.path.join(ASSETS, "dog_run.webp"), "WEBP", quality=90, method=6)
+print("dog run sheet", dsheet.size, "frame", dfw, dfh)
+dj = trim(key_full(raw("dog_jump")))
+dj = dj.resize((round(dj.width * dog_k * 0.9), round(dj.height * dog_k * 0.9)), Image.LANCZOS)
+dj.save(os.path.join(ASSETS, "dog_jump.webp"), "WEBP", quality=90, method=6)
+print("dog jump", dj.size)
+
 # ---------- icons ----------
 def sky(w, h):
     top, bot = np.array([126, 200, 240]), np.array([200, 236, 255])

@@ -24,14 +24,14 @@ export class MenuScene extends Phaser.Scene {
     const titleY = L.safeTop + 120;
     const title = text(this, WORLD_W / 2, titleY, 'Hana Runner', 72, '#ffffff', '#2b5778');
     this.tweens.add({ targets: title, y: titleY + 8, yoyo: true, repeat: -1, duration: 1400, ease: 'Sine.easeInOut' });
-    text(this, WORLD_W / 2, titleY + 78, '¡Un ganso gruñón se robó\nel juguete del perrito!', 24, '#fff8e1', '#2b5778').setLineSpacing(6);
+    text(this, WORLD_W / 2, titleY + 78, '¡Un ganso gruñón se robó\nel juguete de Micaela!', 24, '#fff8e1', '#2b5778').setLineSpacing(6);
 
     // ganso con el juguete
     const goose = this.add.image(WORLD_W - 120, titleY + 210, 'goose0').setScale(1 / TEX_RES).setDepth(DEPTH.goose);
     this.tweens.add({ targets: goose, y: goose.y - 18, x: goose.x - 10, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.easeInOut' });
     this.time.addEvent({ delay: 140, loop: true, callback: () => goose.setTexture(goose.texture.key === 'goose0' ? 'goose1' : 'goose0') });
 
-    // Hana y el perrito
+    // Hana y Micaela
     const hana = this.add.image(WORLD_W / 2 - 50, groundY, 'hana_idle_wave').setOrigin(0.5, 1).setDepth(DEPTH.player);
     hana.setScale((SPRITES.hana_idle_wave.height * 1.3) / hana.height);
     const dog = this.add.image(WORLD_W / 2 + 70, groundY, 'dog_walk').setOrigin(0.5, 1).setDepth(DEPTH.dog);

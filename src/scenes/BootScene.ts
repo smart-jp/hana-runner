@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { RUN_SHEET, SPRITES } from '../config/assets';
+import { DOG_RUN_SHEET, RUN_SHEET, SPRITES } from '../config/assets';
 import { createTextures } from '../systems/textures';
 import { WORLD_W, layout, setupCamera } from '../systems/viewport';
 
@@ -20,6 +20,10 @@ export class BootScene extends Phaser.Scene {
       frameWidth: RUN_SHEET.frameWidth,
       frameHeight: RUN_SHEET.frameHeight,
     });
+    this.load.spritesheet(DOG_RUN_SHEET.key, DOG_RUN_SHEET.file, {
+      frameWidth: DOG_RUN_SHEET.frameWidth,
+      frameHeight: DOG_RUN_SHEET.frameHeight,
+    });
   }
 
   create() {
@@ -28,6 +32,12 @@ export class BootScene extends Phaser.Scene {
       key: 'hana-run',
       frames: this.anims.generateFrameNumbers(RUN_SHEET.key, { start: 0, end: RUN_SHEET.frames - 1 }),
       frameRate: 10,
+      repeat: -1,
+    });
+    this.anims.create({
+      key: 'dog-run',
+      frames: this.anims.generateFrameNumbers(DOG_RUN_SHEET.key, { start: 0, end: DOG_RUN_SHEET.frames - 1 }),
+      frameRate: 12,
       repeat: -1,
     });
     this.scene.start('Menu');
