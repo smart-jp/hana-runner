@@ -51,3 +51,13 @@ Same dog as the reference image. A small chubby Boston terrier puppy, black and 
 ```
 
 Poses: galope 4 cuadros (`front legs reaching forward, back legs pushed back, ears flopping back`…), `jumping with all four paws tucked`, `sitting idle tilting head curiously`, `biting and tugging upward on something above, determined face`, `magnet power: sitting proudly with a glowing golden aura`.
+
+### Perrito corriendo (galope, 4 cuadros)
+
+Referencia: `art/raw/dog_walk.webp`. Mismo bloque base del perrito + una línea por imagen. Añade `no white outline border, single dog only, strict side view facing right`.
+
+- `Gallop frame 1 of 4: front legs stretched far forward, back legs stretched far back, body long and low, ears flopping back, tongue out happy.`
+- `Gallop frame 2 of 4: all four legs gathered under the body, back slightly arched, ears up, mid-air bounce.`
+- `Gallop frame 3 of 4: front paws touching the ground, back legs lifted behind, body tilted forward, ears bouncing.`
+- `Gallop frame 4 of 4: back paws pushing off the ground, front legs lifting, body rising, collar heart tag swinging.`
+- Extra: `Dog jumping: all four paws tucked, ears flying up, excited face.`

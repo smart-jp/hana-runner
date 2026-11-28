@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { SPRITES } from '../config/assets';
 import { WORLD_W, layout, setupCamera } from '../systems/viewport';
-import { text, button } from '../systems/ui';
+import { text, button, currencyRow } from '../systems/ui';
 import { load } from '../systems/storage';
 
 /** Tienda: placeholder del MVP. En la fase 2 tendrá ropa, collares y perritos. */
@@ -16,7 +16,10 @@ export class ShopScene extends Phaser.Scene {
     this.add.image(0, 0, 'sky').setOrigin(0).setDisplaySize(WORLD_W, L.worldH);
     const cx = WORLD_W / 2;
     text(this, cx, L.safeTop + 90, 'Tienda', 64);
-    text(this, cx, L.safeTop + 160, `Tienes 🦴 ${load().bones}`, 32, '#fff8e1');
+    currencyRow(this, cx, L.safeTop + 160, [
+      { icon: 'bone', label: `${load().bones}` },
+      { icon: 'coin', label: `${load().gold}` },
+    ], 32);
 
     const hana = this.add.image(cx - 60, L.worldH * 0.55, 'hana_idle_hips').setOrigin(0.5, 1);
     hana.setScale((SPRITES.hana_idle_hips.height * 1.6) / hana.height);

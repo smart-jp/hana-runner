@@ -2,14 +2,16 @@ import Phaser from 'phaser';
 import { SPRITES } from '../config/assets';
 import { DEPTH } from '../systems/background';
 import { WORLD_W, layout, setupCamera } from '../systems/viewport';
-import { text, button } from '../systems/ui';
+import { text, button, currencyRow } from '../systems/ui';
 
 export interface GameOverData {
   meters: number;
   bones: number;
+  gold: number;
   isRecord: boolean;
   best: number;
-  total: number;
+  totalBones: number;
+  totalGold: number;
 }
 
 export class GameOverScene extends Phaser.Scene {
@@ -45,7 +47,12 @@ export class GameOverScene extends Phaser.Scene {
     y += 54;
     text(this, cx, y, `Récord: ${d.best} m`, 26, '#5e7c95', '');
     y += 44;
-    text(this, cx, y, `🦴 +${d.bones}   (total ${d.total})`, 26, '#8a5a35', '');
+    currencyRow(this, cx, y, [
+      { icon: 'bone', label: `+${d.bones}` },
+      { icon: 'coin', label: `+${d.gold}` },
+    ], 30, '#8a5a35', '');
+    y += 36;
+    text(this, cx, y, `Total: ${d.totalBones} huesitos · ${d.totalGold} monedas`, 20, '#8a7a6a', '');
 
     const by = panelTop + panelH - 130;
     let ready = false;

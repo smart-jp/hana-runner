@@ -5,10 +5,10 @@ import { Player, Rect } from '../entities/Player';
 import { Dog } from '../entities/Dog';
 import { Goose } from '../entities/Goose';
 import { Obstacle, ObstacleKind } from '../entities/Obstacle';
-import { Coin } from '../entities/Coin';
-import { ForestBackground, DEPTH } from '../systems/background';
+import { Coin, PickupKind } from '../entities/Coin';
+import { CityBackground, DEPTH } from '../systems/background';
 import { WORLD_W, layout, setupCamera } from '../systems/viewport';
-import { text, iconButton } from '../systems/ui';
+import { text, iconButton, counter } from '../systems/ui';
 import { sfx } from '../systems/audio';
 import { load, save } from '../systems/storage';
 
@@ -22,7 +22,7 @@ type Pattern = { name: string; weight: number; build: (x: number) => number };
 export class GameScene extends Phaser.Scene {
   private groundY = 0;
   private worldH = 0;
-  private bg!: ForestBackground;
+  private bg!: CityBackground;
   private player!: Player;
   private dog!: Dog;
   private goose!: Goose;
@@ -33,6 +33,7 @@ export class GameScene extends Phaser.Scene {
   private speed = D.startSpeed;
   private distance = 0; // px
   private bones = 0;
+  private gold = 0;
   private nextSpawnIn = 0;
   private lives = D.secondLives;
   private magnetCooldown = D.magnetEvery;
@@ -44,6 +45,7 @@ export class GameScene extends Phaser.Scene {
 
   private hudScore!: Phaser.GameObjects.Text;
   private hudBones!: Phaser.GameObjects.Text;
+  private hudGold!: Phaser.GameObjects.Text;
   private hudLife!: Phaser.GameObjects.Text;
   private hudMagnet!: Phaser.GameObjects.Graphics;
   private pauseLayer?: Phaser.GameObjects.Container;
@@ -63,6 +65,7 @@ export class GameScene extends Phaser.Scene {
     this.speed = D.startSpeed;
     this.distance = 0;
     this.bones = 0;
+    this.gold = 0;
     this.nextSpawnIn = 520;
     this.lives = D.secondLives;
     this.magnetCooldown = D.magnetEvery;
@@ -79,7 +82,7 @@ export class GameScene extends Phaser.Scene {
     this.worldH = L.worldH;
     this.groundY = Math.round(L.worldH * 0.66);
 
-    this.bg = new ForestBackground(this, this.groundY, this.worldH);
+    this.bg = new CityBackground(this, this.groundY, this.worldH);
     this.dog = new Dog(this, DOG_X, this.groundY);
     this.player = new Player(this, PLAYER_X, this.groundY);
     this.goose = new Goose(this);
@@ -87,7 +90,7 @@ export class GameScene extends Phaser.Scene {
     this.buildHud();
     this.setupInput();
 
-    this.hint = text(this, WORLD_W / 2, this.groundY + 110, 'Toca: saltar  ·  2 toques: doble salto\nDesliza ↓: barrida', 22, '#fff6e0', '#5e3c24')
+    this.hint = text(this, WORLD_W / 2, this.groundY + 110, 'Toca: saltar  ·  2 toques: doble salto\nDesliza ↓: barrida', 22, '#ffffff', '#2b2f38')
       .setDepth(DEPTH.hud)
       .setLineSpacing(8);
     this.tweens.add({ targets: this.hint, alpha: 0, delay: 6000, duration: 800 });
@@ -173,9 +176,13 @@ export class GameScene extends Phaser.Scene {
     const best = load().best;
     this.hudScore = text(this, WORLD_W / 2, top, '0 m', 40).setDepth(DEPTH.hud);
     text(this, WORLD_W / 2, top + 36, `Récord ${best} m`, 18, '#e8f6ff').setDepth(DEPTH.hud);
-    this.hudBones = text(this, 22, top, '🦴 0', 28).setOrigin(0, 0.5).setDepth(DEPTH.hud);
-    this.hudLife = text(this, 22, top + 40, '🐶❤️', 24).setOrigin(0, 0.5).setDepth(DEPTH.hud);
-    text(this, 22, top + 80, '🧲', 22).setOrigin(0, 0.5).setDepth(DEPTH.hud);
+    const hb = counter(this, 22, top, 'bone', 28);
+    const hg = counter(this, 22, top + 38, 'coin', 28, '#ffe08a');
+    [hb.img, hb.t, hg.img, hg.t].forEach((o) => o.setDepth(DEPTH.hud));
+    this.hudBones = hb.t;
+    this.hudGold = hg.t;
+    this.hudLife = text(this, 22, top + 78, '🐶❤️', 22).setOrigin(0, 0.5).setDepth(DEPTH.hud);
+    text(this, 22, top + 114, '🧲', 22).setOrigin(0, 0.5).setDepth(DEPTH.hud);
     this.hudMagnet = this.add.graphics().setDepth(DEPTH.hud);
 
     const pauseBtn = iconButton(this, WORLD_W - 40, top, '⏸', () => this.pause()).setDepth(DEPTH.hud);
@@ -188,9 +195,10 @@ export class GameScene extends Phaser.Scene {
   private updateHud() {
     const m = Math.floor(this.distance / D.pxPerMeter);
     this.hudScore.setText(`${m} m`);
-    this.hudBones.setText(`🦴 ${this.bones}`);
+    this.hudBones.setText(`${this.bones}`);
+    this.hudGold.setText(`${this.gold}`);
     this.hudLife.setAlpha(this.lives > 0 ? 1 : 0.25);
-    const top = layout().safeTop + 34 + 80;
+    const top = layout().safeTop + 34 + 114;
     const g = this.hudMagnet;
     g.clear();
     const x = 54;
@@ -205,19 +213,22 @@ export class GameScene extends Phaser.Scene {
 
   // ================================================================ patrones
 
-  private arc(cx: number, n: number, spacing: number, baseY: number, height: number) {
+  /** Arco de premios. gold: probabilidad de que el del centro sea moneda dorada. */
+  private arc(cx: number, n: number, spacing: number, baseY: number, height: number, gold = D.goldInArcChance) {
+    const goldMid = Math.random() < gold;
     for (let i = 0; i < n; i++) {
       const u = (i - (n - 1) / 2) / ((n - 1) / 2 + 0.6);
-      this.coins.push(new Coin(this, cx + (i - (n - 1) / 2) * spacing, baseY - height * (1 - u * u)));
+      const mid = i === Math.floor(n / 2);
+      this.coins.push(new Coin(this, cx + (i - (n - 1) / 2) * spacing, baseY - height * (1 - u * u), goldMid && mid ? 'coin' : 'bone'));
     }
   }
 
-  private line(x: number, n: number, y: number, spacing = 42) {
-    for (let i = 0; i < n; i++) this.coins.push(new Coin(this, x + i * spacing, y));
+  private line(x: number, n: number, y: number, spacing = 42, kind: PickupKind = 'bone') {
+    for (let i = 0; i < n; i++) this.coins.push(new Coin(this, x + i * spacing, y, kind));
   }
 
-  private ob(kind: ObstacleKind, x: number, gapW?: number) {
-    const o = new Obstacle(this, kind, x, this.groundY, this.worldH, gapW);
+  private ob(kind: ObstacleKind, x: number, holeW?: number) {
+    const o = new Obstacle(this, kind, x, this.groundY, this.worldH, holeW);
     this.obstacles.push(o);
     return o;
   }
@@ -227,7 +238,7 @@ export class GameScene extends Phaser.Scene {
     const air = () => (2 * D.jumpVelocity) / D.gravity; // tiempo en el aire
     this.patterns = [
       {
-        name: 'coinsLine',
+        name: 'bonesLine',
         weight: 2,
         build: (x) => {
           this.line(x, 6, gy - 34);
@@ -235,80 +246,95 @@ export class GameScene extends Phaser.Scene {
         },
       },
       {
-        name: 'log',
+        name: 'goldHigh',
+        weight: 1,
+        build: (x) => {
+          // monedas doradas altas: hay que hacer doble salto
+          this.line(x, 4, gy - 34);
+          this.line(x + 200, 3, gy - 320, 44, 'coin');
+          return 340;
+        },
+      },
+      {
+        name: 'bench',
         weight: 4,
         build: (x) => {
-          this.ob('log', x);
-          if (Math.random() < 0.7) this.arc(x + 46, 5, 46, gy - 70, 120);
-          return 92;
+          this.ob('bench', x);
+          if (Math.random() < 0.75) this.arc(x + 62, 5, 46, gy - 76, 120);
+          return 124;
         },
       },
       {
-        name: 'branch',
+        name: 'barrier',
         weight: 3,
         build: (x) => {
-          this.ob('branch', x);
-          this.line(x + 20, 4, gy - 28, 40);
-          return 160;
+          this.ob('barrier', x);
+          this.line(x + 24, 5, gy - 28, 32);
+          return 170;
         },
       },
       {
-        name: 'gapSmall',
+        name: 'holeSmall',
         weight: 3,
         build: (x) => {
           const w = 110 + Math.random() * 30;
-          this.ob('gap', x, w);
+          this.ob('hole', x, w);
           this.arc(x + w / 2, 5, 44, gy - 60, 130);
           return w;
         },
       },
       {
-        name: 'mushroom',
+        name: 'trampoline',
         weight: 2,
         build: (x) => {
-          this.ob('mushroom', x);
-          // los huesitos siguen la curva del rebote
-          this.arc(x + 260, 7, 50, gy - 120, 260);
-          return 92 + 300;
+          this.ob('trampoline', x);
+          // los premios siguen la curva del rebote; arriba, monedas doradas
+          const n = 7;
+          for (let i = 0; i < n; i++) {
+            const u = (i - (n - 1) / 2) / ((n - 1) / 2 + 0.6);
+            const kind = Math.abs(i - 3) <= 1 ? 'coin' : 'bone';
+            this.coins.push(new Coin(this, x + 270 + (i - 3) * 50, gy - 120 - 260 * (1 - u * u), kind));
+          }
+          return 100 + 300;
         },
       },
       {
-        name: 'stump',
+        name: 'bin',
         weight: 3,
         build: (x) => {
-          this.ob('stump', x);
-          this.arc(x + 37, 5, 46, gy - 110, 110);
-          return 74;
+          this.ob('bin', x);
+          this.arc(x + 36, 5, 46, gy - 116, 110);
+          return 72;
         },
       },
       {
-        name: 'gapBig',
+        name: 'holeBig',
         weight: 2,
         build: (x) => {
           const w = Math.min(150 + Math.random() * 40, this.speed * air() * 0.7);
-          this.ob('gap', x, w);
+          this.ob('hole', x, w);
           this.arc(x + w / 2, 6, 44, gy - 70, 150);
           return w;
         },
       },
       {
-        name: 'logPair',
+        name: 'benchPair',
         weight: 2,
         build: (x) => {
-          const sep = Math.max(260, this.speed * air() + 60);
-          this.ob('log', x);
-          this.ob('log', x + sep);
-          return sep + 92;
+          const sep = Math.max(290, this.speed * air() + 90);
+          this.ob('bench', x);
+          this.ob('bench', x + sep);
+          return sep + 124;
         },
       },
       {
-        name: 'branchAfterLog',
+        name: 'barrierAfterBin',
         weight: 2,
         build: (x) => {
           const sep = Math.max(330, this.speed * (air() + 0.35));
-          this.ob('log', x);
-          this.ob('branch', x + sep);
-          return sep + 160;
+          this.ob('bin', x);
+          this.ob('barrier', x + sep);
+          return sep + 170;
         },
       },
     ];
@@ -365,9 +391,9 @@ export class GameScene extends Phaser.Scene {
 
     // jugadora
     const px = this.player.x;
-    const overGap = this.obstacles.some((o) => o.gapContains(px));
+    const overGap = this.obstacles.some((o) => o.holeContains(px));
     const stand = this.player.standingBox();
-    const ceilingLow = this.obstacles.some((o) => o.kind === 'branch' && overlap(stand, o.hitbox()!));
+    const ceilingLow = this.obstacles.some((o) => o.kind === 'barrier' && overlap(stand, o.hitbox()!));
     const ev = this.player.update(dt, this.t, !overGap, ceilingLow);
     this.player.setRunSpeed(this.speed);
     if (ev.landed) this.puff(px, this.groundY, 3);
@@ -378,8 +404,7 @@ export class GameScene extends Phaser.Scene {
     // perrito
     let hazard = Infinity;
     for (const o of this.obstacles) {
-      if (!o.isHazard && o.kind !== 'mushroom') continue;
-      if (o.kind === 'branch') continue; // pasa por debajo
+      if (o.kind === 'barrier') continue; // pasa por debajo
       const d = o.x - (this.dog.x + 20);
       if (d > -o.w && d < hazard) hazard = Math.max(0, d);
     }
@@ -419,9 +444,15 @@ export class GameScene extends Phaser.Scene {
       }
       c.update(dt);
       if (alive && Math.abs(c.x - pcx) < 34 && Math.abs(c.y - pcy) < 62) {
-        c.collect(this, hudPos.x, hudPos.y);
-        this.bones += D.bonePoints;
-        sfx.bone();
+        if (c.kind === 'coin') {
+          c.collect(this, hudPos.x, hudPos.y + 38);
+          this.gold += 1;
+          sfx.coin();
+        } else {
+          c.collect(this, hudPos.x, hudPos.y);
+          this.bones += D.bonePoints;
+          sfx.bone();
+        }
         this.sparkle(c.x, c.y);
       }
     }
@@ -446,22 +477,22 @@ export class GameScene extends Phaser.Scene {
     const box = p.hitbox();
 
     // hueco: si ya está bajo el nivel del suelo dentro del hueco, se cayó
-    const inGap = this.obstacles.find((o) => o.kind === 'gap' && p.x > o.x && p.x < o.right);
+    const inGap = this.obstacles.find((o) => o.kind === 'hole' && p.x > o.x && p.x < o.right);
     if (inGap && p.y > this.groundY + 6) {
       if (p.y > this.groundY + 40 || p.x + 12 > inGap.right) return this.kill('fall');
     }
 
     for (const o of this.obstacles) {
-      if (o.kind === 'gap') continue;
+      if (o.kind === 'hole') continue;
       const hb = o.hitbox();
       if (!hb || !overlap(box, hb)) continue;
-      if (o.kind === 'mushroom') {
+      if (o.kind === 'trampoline') {
         if (this.t - o.bouncedAt > 0.35 && (p.vy >= 0 || p.onGround)) {
           o.bouncedAt = this.t;
           p.bounce(1250);
           o.squash(this);
           sfx.bounce();
-          this.puff(o.x + 46, this.groundY - 70, 4);
+          this.puff(o.x + 50, this.groundY - 56, 4);
         }
         continue;
       }
@@ -492,7 +523,8 @@ export class GameScene extends Phaser.Scene {
     } else {
       sfx.fall();
       p.setPose('hana_fall');
-      this.tweens.add({ targets: p, y: this.worldH + 160, duration: 700, ease: 'Quad.easeIn' });
+      this.tweens.add({ targets: p, y: this.groundY + 190, duration: 600, ease: 'Quad.easeIn' });
+      this.tweens.add({ targets: p.sprite, alpha: 0, delay: 250, duration: 350 });
     }
     this.time.delayedCall(kind === 'hit' ? 850 : 650, () => (this.lives > 0 ? this.rescue(kind) : this.gameOver()));
   }
@@ -515,6 +547,7 @@ export class GameScene extends Phaser.Scene {
 
     // el perrito "jala" a Hana de vuelta
     p.setPose('hana_rescue');
+    p.sprite.setAlpha(1);
     const startY = kind === 'fall' ? this.groundY + 120 : p.y;
     p.x = PLAYER_X;
     p.y = startY;
@@ -553,10 +586,18 @@ export class GameScene extends Phaser.Scene {
     const meters = Math.floor(this.distance / D.pxPerMeter);
     const prev = load();
     const isRecord = meters > prev.best;
-    save({ best: Math.max(prev.best, meters), bones: prev.bones + this.bones, runs: prev.runs + 1 });
+    save({ best: Math.max(prev.best, meters), bones: prev.bones + this.bones, gold: prev.gold + this.gold, runs: prev.runs + 1 });
     if (isRecord) sfx.record();
     else sfx.gameOver();
-    this.scene.launch('GameOver', { meters, bones: this.bones, isRecord, best: Math.max(prev.best, meters), total: prev.bones + this.bones });
+    this.scene.launch('GameOver', {
+      meters,
+      bones: this.bones,
+      gold: this.gold,
+      isRecord,
+      best: Math.max(prev.best, meters),
+      totalBones: prev.bones + this.bones,
+      totalGold: prev.gold + this.gold,
+    });
     this.scene.pause();
   }
 

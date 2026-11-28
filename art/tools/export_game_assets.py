@@ -11,7 +11,7 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = sys.argv[1]
 RAW = os.path.join(ROOT, "art", "raw")
@@ -94,31 +94,31 @@ def sky(w, h):
     return Image.fromarray(arr, "RGB").convert("RGBA")
 
 
-dog_full = key_full(raw("dog_walk"))
-W0, H0 = dog_full.size
-# head region of the dog generation (relative coords, tuned for dog_walk)
-HEAD_BOX = (0.0, 0.24, 0.94, 0.52)  # includes shoulders so no hard cut is visible
-HEAD_CX = 0.70  # face centre x in the original image
-head = dog_full.crop((int(W0 * HEAD_BOX[0]), int(H0 * HEAD_BOX[1]), int(W0 * HEAD_BOX[2]), int(H0 * HEAD_BOX[3])))
+# El ícono sale de art/icon_source.jpg (ilustración de Hana y el perrito).
+src_icon = Image.open(os.path.join(ROOT, "art", "icon_source.jpg")).convert("RGB")
+SW, SH = src_icon.size
+ICON_CX = 0.47  # centro horizontal de la cara de Hana
 
 
-def icon(size, head_frac):
-    img = sky(size, size)
-    d = ImageDraw.Draw(img)
-    # green hill
-    d.ellipse((-size * 0.3, size * 0.78, size * 1.3, size * 1.6), fill=(110, 190, 90, 255))
-    hd = fit_h(head, size * head_frac)
-    # bottom of the crop (where the body was cut) goes past the icon edge
-    cx = (HEAD_CX - HEAD_BOX[0]) / (HEAD_BOX[2] - HEAD_BOX[0])
-    img.alpha_composite(hd, (int(size * 0.5 - hd.width * cx), int(size - hd.height * 0.93)))
-    return img.convert("RGB")
+def icon(size, zoom):
+    """zoom < 1 deja más margen (para el ícono maskable)."""
+    side = min(SW, SH)
+    left = int(min(max(SW * ICON_CX - side / 2, 0), SW - side))
+    sq = src_icon.crop((left, 0, left + side, side)).resize((size, size), Image.LANCZOS)
+    if zoom >= 1:
+        return sq
+    bg = sq.resize((size, size)).filter(ImageFilter.GaussianBlur(size * 0.04))
+    inner = sq.resize((int(size * zoom), int(size * zoom)), Image.LANCZOS)
+    bg.paste(inner, ((size - inner.width) // 2, (size - inner.height) // 2))
+    return bg
 
 
-icon(180, 0.98).save(os.path.join(ICONS, "apple-touch-icon.png"))
-icon(192, 0.98).save(os.path.join(ICONS, "icon-192.png"))
-icon(512, 0.98).save(os.path.join(ICONS, "icon-512.png"))
-icon(512, 0.80).save(os.path.join(ICONS, "icon-maskable-512.png"))
-icon(64, 0.98).save(os.path.join(ICONS, "favicon-64.png"))
+icon(180, 1).save(os.path.join(ICONS, "apple-touch-icon.png"))
+icon(192, 1).save(os.path.join(ICONS, "icon-192.png"))
+icon(512, 1).save(os.path.join(ICONS, "icon-512.png"))
+icon(512, 0.82).save(os.path.join(ICONS, "icon-maskable-512.png"))
+icon(64, 1).save(os.path.join(ICONS, "favicon-64.png"))
+icon(630, 1).save(os.path.join(ICONS, "og-image.jpg"), quality=88)
 print("icons ok")
 
 # ---------- iOS splash screens ----------
@@ -143,10 +143,12 @@ links = []
 for w, h, dw, dh, dpr in DEVICES:
     img = sky(w, h)
     d = ImageDraw.Draw(img)
-    d.ellipse((-w * 0.4, h * 0.66, w * 1.4, h * 1.3), fill=(110, 190, 90, 255))
+    d.rectangle((0, h * 0.70, w, h * 0.735), fill=(217, 212, 204, 255))
+    d.rectangle((0, h * 0.735, w, h * 0.75), fill=(168, 163, 155, 255))
+    d.rectangle((0, h * 0.75, w, h), fill=(74, 78, 87, 255))
     hs = fit_h(hana, h * 0.24)
     ds = fit_h(dog, h * 0.12)
-    base = int(h * 0.70)
+    base = int(h * 0.705)
     img.alpha_composite(hs, (int(w * 0.5 - hs.width * 0.75), base - hs.height))
     img.alpha_composite(ds, (int(w * 0.5 + hs.width * 0.05), base - ds.height))
     font = ImageFont.truetype(font_path, int(w * 0.11))

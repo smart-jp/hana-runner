@@ -19,8 +19,8 @@ export const DEPTH = {
   overlay: 200,
 };
 
-/** Fondo con parallax del bosque mágico (3 capas + suelo). */
-export class ForestBackground {
+/** Fondo con parallax de la ciudad: rascacielos lejanos, edificios, postes y banqueta. */
+export class CityBackground {
   private layers: { ts: Phaser.GameObjects.TileSprite; factor: number }[] = [];
   readonly groundY: number;
 
@@ -34,28 +34,22 @@ export class ForestBackground {
       this.layers.push({ ts, factor });
       return ts;
     };
-    add('far_hills', groundY - 330, 300, 0.12, DEPTH.far);
-    add('mid_trees', groundY - 420, 420, 0.35, DEPTH.mid);
-    add('near_bush', groundY - 66, 70, 0.7, DEPTH.bush);
+    add('bg_far', groundY - 380, 320, 0.1, DEPTH.far);
+    add('bg_mid', groundY - 440, 440, 0.35, DEPTH.mid);
+    add('bg_near', groundY - 190, 190, 1, DEPTH.bush);
     add('ground', groundY - 4, worldH - groundY + 8, 1, DEPTH.ground);
 
-    // luciérnagas flotando
-    for (let i = 0; i < 9; i++) {
-      const f = scene.add
-        .image(Phaser.Math.Between(20, WORLD_W - 20), Phaser.Math.Between(groundY - 300, groundY - 40), 'firefly')
-        .setScale(1 / TEX_RES)
-        .setDepth(DEPTH.bush)
-        .setAlpha(0);
+    // nubes
+    for (let i = 0; i < 4; i++) {
+      const cl = scene.add
+        .ellipse(Phaser.Math.Between(0, WORLD_W), groundY - Phaser.Math.Between(420, 560), Phaser.Math.Between(90, 150), 34, 0xffffff, 0.8)
+        .setDepth(DEPTH.sky);
       scene.tweens.add({
-        targets: f,
-        alpha: { from: 0, to: 0.9 },
-        y: f.y - Phaser.Math.Between(20, 60),
-        x: f.x + Phaser.Math.Between(-30, 30),
-        duration: Phaser.Math.Between(1800, 3200),
-        yoyo: true,
+        targets: cl,
+        x: cl.x - WORLD_W - 200,
+        duration: Phaser.Math.Between(40000, 70000),
         repeat: -1,
-        delay: Phaser.Math.Between(0, 2500),
-        ease: 'Sine.easeInOut',
+        onRepeat: () => (cl.x = WORLD_W + 100),
       });
     }
   }

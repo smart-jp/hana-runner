@@ -34,19 +34,22 @@ export const DIFFICULTY = {
   randomGapExtra: 220,
   /** distancia (m) a partir de la cual aparece cada tipo de patrón */
   unlockAt: {
-    log: 0,
-    coinsLine: 0,
-    branch: 40,
-    gapSmall: 80,
-    mushroom: 120,
-    stump: 160,
-    gapBig: 260,
-    logPair: 330,
-    branchAfterLog: 420,
+    bench: 0,
+    bonesLine: 0,
+    barrier: 40,
+    goldHigh: 60,
+    holeSmall: 80,
+    trampoline: 120,
+    bin: 160,
+    holeBig: 260,
+    benchPair: 330,
+    barrierAfterBin: 420,
   } as Record<string, number>,
 
-  // ---- huesitos ----
+  // ---- premios ----
   bonePoints: 1,
+  /** probabilidad de que el premio del centro de un arco sea moneda dorada */
+  goldInArcChance: 0.35,
 
   // ---- habilidades del perrito ----
   magnetEvery: 18, // s entre imanes
@@ -62,7 +65,7 @@ export const DIFFICULTY = {
   gooseEveryMax: 32,
   gooseStay: 3.2,
 
-  // ---- zonas (MVP: solo bosque) ----
+  // ---- zonas (MVP: solo ciudad) ----
   zoneLength: 75, // s por zona (para la fase 2)
 
   /** metros = px recorridos / pxPerMeter */

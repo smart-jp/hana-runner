@@ -61,342 +61,457 @@ function roundRect(c: Ctx, x: number, y: number, w: number, h: number, r: number
   c.closePath();
 }
 
-// ---------------------------------------------------------------- escenario
+// ---------------------------------------------------------------- escenario: ciudad
 
-export const FOREST = {
-  skyTop: '#7ec8f0',
-  skyBottom: '#d9f3e4',
-  W: 540,
-};
+const W_BG = 540;
 
 function sky(scene: Phaser.Scene) {
   make(scene, 'sky', 4, 256, (c) => {
     const g = c.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0, FOREST.skyTop);
-    g.addColorStop(0.75, '#bfe7f2');
-    g.addColorStop(1, FOREST.skyBottom);
+    g.addColorStop(0, '#6fc3f2');
+    g.addColorStop(0.65, '#b8e3f6');
+    g.addColorStop(1, '#ffe8c7');
     c.fillStyle = g;
     c.fillRect(0, 0, 4, 256);
   });
 }
 
-function farHills(scene: Phaser.Scene) {
-  const W = FOREST.W;
-  const H = 300;
-  make(scene, 'far_hills', W, H, (c) => {
-    const r = rng(7);
-    // colinas lejanas
-    c.fillStyle = '#a9d9c4';
-    c.beginPath();
-    c.moveTo(0, H);
-    for (let x = 0; x <= W; x += 10) {
-      const y = 150 + Math.sin((x / W) * Math.PI * 4) * 30 + Math.sin((x / W) * Math.PI * 2) * 25;
-      c.lineTo(x, y);
+/** Siluetas de rascacielos lejanos. */
+function skyline(scene: Phaser.Scene) {
+  const H = 320;
+  make(scene, 'bg_far', W_BG, H, (c) => {
+    const r = rng(11);
+    let x = 0;
+    const blds: { x: number; w: number; h: number; spire: boolean }[] = [];
+    while (x < W_BG) {
+      const w = 34 + r() * 50;
+      blds.push({ x, w, h: 110 + r() * 190, spire: r() > 0.8 });
+      x += w + r() * 6;
     }
-    c.lineTo(W, H);
-    c.fill();
-    // pinos lejanos
-    const trees = Array.from({ length: 16 }, () => ({ x: r() * W, h: 60 + r() * 60, base: 170 + r() * 50 }));
-    trees.forEach((t) =>
-      wrap(W, (dx) => {
-        c.fillStyle = '#86c3a8';
-        c.beginPath();
-        c.moveTo(t.x + dx, t.base - t.h);
-        c.lineTo(t.x + dx - t.h * 0.32, t.base);
-        c.lineTo(t.x + dx + t.h * 0.32, t.base);
-        c.fill();
+    blds.forEach((b) =>
+      wrap(W_BG, (dx) => {
+        c.fillStyle = '#a9bfe0';
+        c.fillRect(b.x + dx, H - b.h, b.w, b.h);
+        if (b.spire) c.fillRect(b.x + dx + b.w / 2 - 2, H - b.h - 30, 4, 30);
+        c.fillStyle = '#c5d6ef';
+        for (let wy = H - b.h + 12; wy < H - 10; wy += 18)
+          for (let wx = b.x + 6; wx < b.x + b.w - 8; wx += 12) if (r() > 0.45) c.fillRect(wx + dx, wy, 5, 8);
       }),
     );
-    c.fillStyle = '#8cc7a9';
-    c.fillRect(0, 220, W, H - 220);
   });
 }
 
-function midTrees(scene: Phaser.Scene) {
-  const W = FOREST.W;
-  const H = 420;
-  make(scene, 'mid_trees', W, H, (c) => {
-    const r = rng(42);
-    const trees = Array.from({ length: 6 }, (_, i) => ({
-      x: (i + 0.3 + r() * 0.4) * (W / 6),
-      w: 18 + r() * 14,
-      top: 120 + r() * 90,
-      cr: 55 + r() * 30,
-      hue: r(),
-    }));
-    trees.forEach((t) =>
-      wrap(W, (dx) => {
-        const x = t.x + dx;
-        // tronco
-        c.fillStyle = '#7a5236';
-        c.strokeStyle = '#4d3322';
-        c.lineWidth = 3;
-        c.beginPath();
-        c.moveTo(x - t.w / 2, H);
-        c.lineTo(x - t.w / 2 + 3, t.top);
-        c.lineTo(x + t.w / 2 - 3, t.top);
-        c.lineTo(x + t.w / 2, H);
-        c.closePath();
-        c.fill();
-        c.stroke();
-        // copa
-        const greens = t.hue > 0.5 ? ['#3f8f55', '#4fa865', '#63bd75'] : ['#3a8452', '#479c5f', '#5bb26d'];
-        const cy = t.top - t.cr * 0.3;
-        blob(c, x - t.cr * 0.55, cy + 10, t.cr * 0.7, greens[0]);
-        blob(c, x + t.cr * 0.55, cy + 14, t.cr * 0.68, greens[0]);
-        blob(c, x, cy - t.cr * 0.25, t.cr * 0.85, greens[1]);
-        blob(c, x - t.cr * 0.2, cy - t.cr * 0.45, t.cr * 0.45, greens[2]);
-      }),
-    );
-    // hongos brillantes al pie
-    for (let i = 0; i < 7; i++) {
-      const x = r() * W;
-      const s = 6 + r() * 6;
-      wrap(W, (dx) => {
-        c.fillStyle = '#f4ead5';
-        c.fillRect(x + dx - s * 0.25, H - s * 1.2, s * 0.5, s * 1.2);
-        c.fillStyle = r() > 0.5 ? '#ff9ec7' : '#b39dff';
-        c.beginPath();
-        c.ellipse(x + dx, H - s * 1.2, s, s * 0.6, 0, Math.PI, 0);
-        c.fill();
+const FACADES = ['#f4a261', '#e76f51', '#2a9d8f', '#e9c46a', '#8ab17d', '#b388eb', '#5fa8d3', '#f28482', '#84a59d'];
+const MURAL = ['#ff4d6d', '#ffd166', '#06d6a0', '#118ab2', '#c77dff', '#ff9f1c'];
+
+/** Edificios de colores con ventanas, puertas, toldos y murales. */
+function buildings(scene: Phaser.Scene) {
+  const H = 440;
+  make(scene, 'bg_mid', W_BG, H, (c) => {
+    const r = rng(23);
+    let x = 0;
+    const list: { x: number; w: number; h: number; col: string; awning: boolean; mural: boolean; shop: boolean }[] = [];
+    let i = 0;
+    while (x < W_BG - 40) {
+      const w = Math.min(96 + r() * 50, W_BG - x);
+      list.push({
+        x,
+        w,
+        h: 220 + r() * 200,
+        col: FACADES[(i * 4 + Math.floor(r() * 3)) % FACADES.length],
+        awning: r() > 0.45,
+        mural: r() > 0.6,
+        shop: r() > 0.5,
       });
+      x += w;
+      i++;
     }
-  });
-}
-
-function nearBush(scene: Phaser.Scene) {
-  const W = FOREST.W;
-  const H = 70;
-  make(scene, 'near_bush', W, H, (c) => {
-    const r = rng(99);
-    const bushes = Array.from({ length: 7 }, () => ({ x: r() * W, r: 18 + r() * 16 }));
-    bushes.forEach((b) =>
-      wrap(W, (dx) => {
-        blob(c, b.x + dx - b.r * 0.7, H - b.r * 0.6, b.r * 0.8, '#2f7a44');
-        blob(c, b.x + dx + b.r * 0.7, H - b.r * 0.55, b.r * 0.75, '#2f7a44');
-        blob(c, b.x + dx, H - b.r * 0.9, b.r, '#3c9152');
-        blob(c, b.x + dx - b.r * 0.25, H - b.r * 1.2, b.r * 0.35, '#56ad69');
+    list.forEach((b) =>
+      wrap(W_BG, (dx) => {
+        const bx = b.x + dx;
+        const top = H - b.h;
+        // fachada
+        c.fillStyle = b.col;
+        c.fillRect(bx, top, b.w, b.h);
+        c.fillStyle = 'rgba(0,0,0,0.12)';
+        c.fillRect(bx + b.w - 6, top, 6, b.h);
+        // cornisa
+        c.fillStyle = 'rgba(255,255,255,0.35)';
+        c.fillRect(bx - 2, top, b.w + 4, 8);
+        c.fillStyle = 'rgba(0,0,0,0.15)';
+        c.fillRect(bx - 2, top + 8, b.w + 4, 3);
+        // ventanas
+        const cols = Math.max(2, Math.floor((b.w - 16) / 30));
+        const gap = (b.w - cols * 18) / (cols + 1);
+        for (let wy = top + 26; wy < H - 110; wy += 46) {
+          for (let k = 0; k < cols; k++) {
+            const wx = bx + gap + k * (18 + gap);
+            c.fillStyle = '#ffffff';
+            roundRect(c, wx - 2, wy - 2, 22, 30, 4);
+            c.fill();
+            c.fillStyle = r() > 0.3 ? '#9ed8f5' : '#ffe9a8';
+            roundRect(c, wx, wy, 18, 26, 3);
+            c.fill();
+            c.fillStyle = 'rgba(255,255,255,0.7)';
+            c.fillRect(wx + 3, wy + 3, 4, 10);
+            if (r() > 0.75) {
+              // maceta en la ventana
+              c.fillStyle = '#b5651d';
+              c.fillRect(wx - 2, wy + 26, 22, 5);
+              blob(c, wx + 5, wy + 24, 4, '#43aa8b');
+              blob(c, wx + 13, wy + 24, 4, '#ff6b9a');
+            }
+          }
+        }
+        // planta baja
+        const gy = H - 96;
+        if (b.mural) {
+          // mural de colores (formas libres, sin letras)
+          for (let m = 0; m < 6; m++) {
+            c.fillStyle = MURAL[Math.floor(r() * MURAL.length)];
+            c.beginPath();
+            const mx = bx + 8 + r() * (b.w - 16);
+            const my = gy + 10 + r() * 70;
+            c.ellipse(mx, my, 12 + r() * 18, 8 + r() * 12, r() * 3, 0, Math.PI * 2);
+            c.fill();
+          }
+          c.strokeStyle = '#ffffff';
+          c.lineWidth = 3;
+          c.beginPath();
+          c.moveTo(bx + 10, gy + 60);
+          c.bezierCurveTo(bx + b.w * 0.3, gy + 20, bx + b.w * 0.6, gy + 90, bx + b.w - 10, gy + 40);
+          c.stroke();
+        } else if (b.shop) {
+          c.fillStyle = '#bfe6f7';
+          c.fillRect(bx + 8, gy + 26, b.w - 50, 60);
+          c.fillStyle = 'rgba(255,255,255,0.6)';
+          c.fillRect(bx + 14, gy + 30, 8, 50);
+        }
+        // puerta
+        c.fillStyle = '#6d4c41';
+        roundRect(c, bx + b.w - 38, gy + 30, 26, 66, 4);
+        c.fill();
+        blob(c, bx + b.w - 17, gy + 64, 2, '#ffd166');
+        // toldo a rayas
+        if (b.awning) {
+          const aw = b.w - 10;
+          for (let s = 0; s < aw; s += 14) {
+            c.fillStyle = (s / 14) % 2 ? '#ffffff' : b.col === '#e76f51' ? '#2a9d8f' : '#e63946';
+            c.beginPath();
+            c.moveTo(bx + 5 + s, gy + 4);
+            c.lineTo(bx + 5 + Math.min(s + 14, aw), gy + 4);
+            c.lineTo(bx + 5 + Math.min(s + 14, aw), gy + 22);
+            c.arc(bx + 5 + s + 7, gy + 22, 7, 0, Math.PI);
+            c.closePath();
+            c.fill();
+          }
+        }
       }),
     );
-    // florecitas
-    for (let i = 0; i < 12; i++) {
-      const x = r() * W;
-      const y = H - 8 - r() * 30;
-      const col = ['#ffd166', '#ff8fab', '#ffffff'][Math.floor(r() * 3)];
-      wrap(W, (dx) => blob(c, x + dx, y, 3, col));
-    }
   });
 }
 
+/** Postes de luz, arbolitos en maceta e hidrantes sobre la banqueta. */
+function streetProps(scene: Phaser.Scene) {
+  const H = 190;
+  make(scene, 'bg_near', W_BG, H, (c) => {
+    const lamp = (x: number) => {
+      c.fillStyle = '#2f4858';
+      c.fillRect(x - 3, 30, 6, H - 30);
+      c.fillRect(x - 8, H - 10, 16, 10);
+      c.beginPath();
+      c.moveTo(x, 34);
+      c.quadraticCurveTo(x + 4, 14, x + 22, 16);
+      c.lineWidth = 5;
+      c.strokeStyle = '#2f4858';
+      c.stroke();
+      c.fillStyle = '#2f4858';
+      roundRect(c, x + 12, 14, 22, 10, 4);
+      c.fill();
+      blob(c, x + 23, 27, 6, '#fff3b0');
+    };
+    const tree = (x: number) => {
+      c.fillStyle = '#8d6e63';
+      c.fillRect(x - 3, H - 80, 6, 60);
+      blob(c, x - 14, H - 92, 18, '#43aa8b');
+      blob(c, x + 14, H - 90, 17, '#43aa8b');
+      blob(c, x, H - 108, 22, '#52b788');
+      c.fillStyle = '#9c6644';
+      roundRect(c, x - 18, H - 26, 36, 26, 5);
+      c.fill();
+      c.fillStyle = '#b07d56';
+      c.fillRect(x - 20, H - 28, 40, 6);
+    };
+    wrap(W_BG, (dx) => {
+      lamp(60 + dx);
+      tree(200 + dx);
+      lamp(330 + dx);
+      tree(460 + dx);
+    });
+  });
+}
+
+/** Banqueta + guarnición + calle (se repite horizontal y verticalmente). */
 function ground(scene: Phaser.Scene) {
   const W = 256;
   const H = 520;
   make(scene, 'ground', W, H, (c) => {
-    const r = rng(3);
-    const g = c.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#9b6a43');
-    g.addColorStop(0.4, '#835634');
-    g.addColorStop(1, '#5e3c24');
+    const r = rng(5);
+    // calle
+    const g = c.createLinearGradient(0, 60, 0, H);
+    g.addColorStop(0, '#555a64');
+    g.addColorStop(1, '#3a3e46');
     c.fillStyle = g;
     c.fillRect(0, 0, W, H);
-    // piedritas
-    for (let i = 0; i < 40; i++) {
-      const x = r() * W;
-      const y = 40 + r() * (H - 50);
-      const s = 2 + r() * 5;
-      wrap(W, (dx) => {
-        c.fillStyle = r() > 0.5 ? '#6e4a30' : '#ad7d55';
-        c.beginPath();
-        c.ellipse(x + dx, y, s * 1.3, s, 0, 0, Math.PI * 2);
-        c.fill();
-      });
+    for (let i = 0; i < 140; i++) {
+      c.fillStyle = r() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.12)';
+      c.fillRect(r() * W, 64 + r() * (H - 64), 2, 2);
     }
-    // pasto
-    c.fillStyle = '#5cb85c';
-    c.fillRect(0, 0, W, 18);
-    c.fillStyle = '#4aa34c';
-    c.fillRect(0, 16, W, 6);
-    for (let x = 0; x < W; x += 8) {
-      c.fillStyle = '#5cb85c';
-      c.beginPath();
-      c.arc(x + 4, 20, 5, 0, Math.PI);
-      c.fill();
-    }
-    c.fillStyle = '#7fd27a';
-    for (let x = 0; x < W; x += 12) {
-      c.beginPath();
-      c.moveTo(x, 4);
-      c.lineTo(x + 3, -2);
-      c.lineTo(x + 6, 4);
-      c.fill();
-    }
-    c.fillStyle = '#7fd27a';
-    c.fillRect(0, 0, W, 4);
-  });
-}
-
-// ---------------------------------------------------------------- obstáculos
-
-function log(scene: Phaser.Scene) {
-  make(scene, 'log', 92, 64, (c) => {
-    // tronco caído visto de lado, con el corte mirando a la jugadora
-    c.lineWidth = 3;
-    c.strokeStyle = OUT;
-    roundRect(c, 4, 10, 74, 50, 14);
-    c.fillStyle = '#8a5a35';
+    // línea amarilla discontinua
+    c.fillStyle = '#ffd166';
+    roundRect(c, 20, 170, 80, 10, 5);
     c.fill();
-    c.stroke();
-    c.strokeStyle = '#6b4327';
+    roundRect(c, 148, 170, 80, 10, 5);
+    c.fill();
+    // banqueta
+    c.fillStyle = '#ddd7cd';
+    c.fillRect(0, 0, W, 46);
+    c.fillStyle = '#efeae2';
+    c.fillRect(0, 0, W, 5);
+    c.strokeStyle = '#bdb6aa';
     c.lineWidth = 2;
-    for (let i = 0; i < 4; i++) {
+    for (let x = 0; x <= W; x += 64) {
       c.beginPath();
-      c.moveTo(14 + i * 14, 18 + (i % 2) * 4);
-      c.lineTo(22 + i * 14, 50 - (i % 2) * 6);
+      c.moveTo(x, 5);
+      c.lineTo(x - 10, 46);
       c.stroke();
     }
     c.beginPath();
-    c.ellipse(72, 35, 16, 25, 0, 0, Math.PI * 2);
-    c.fillStyle = '#e0b07a';
-    c.fill();
+    c.moveTo(0, 24);
+    c.lineTo(W, 24);
+    c.stroke();
+    // guarnición
+    c.fillStyle = '#a8a39b';
+    c.fillRect(0, 46, W, 12);
+    c.fillStyle = '#8c877f';
+    c.fillRect(0, 56, W, 6);
+  });
+}
+
+// ---------------------------------------------------------------- obstáculos de ciudad
+
+/** Banca de parque (baja y ancha → saltar). */
+function bench(scene: Phaser.Scene) {
+  make(scene, 'bench', 124, 70, (c) => {
     c.lineWidth = 3;
     c.strokeStyle = OUT;
-    c.stroke();
-    c.strokeStyle = '#b5824e';
-    c.lineWidth = 2;
-    [10, 5].forEach((rr) => {
-      c.beginPath();
-      c.ellipse(72, 35, rr * 0.65, rr, 0, 0, Math.PI * 2);
+    // patas de hierro
+    c.fillStyle = '#2f4858';
+    [14, 100].forEach((x) => {
+      roundRect(c, x, 34, 10, 34, 3);
+      c.fill();
       c.stroke();
     });
-    // musgo
-    blob(c, 24, 12, 9, '#5cb85c');
-    blob(c, 36, 10, 7, '#6cc76a');
+    // respaldo
+    for (let i = 0; i < 2; i++) {
+      roundRect(c, 6, 4 + i * 13, 112, 10, 4);
+      c.fillStyle = '#e07a3f';
+      c.fill();
+      c.stroke();
+    }
+    // asiento
+    roundRect(c, 2, 32, 120, 12, 5);
+    c.fillStyle = '#f08a4b';
+    c.fill();
+    c.stroke();
+    c.fillStyle = 'rgba(255,255,255,0.35)';
+    c.fillRect(10, 34, 100, 3);
+    // brazos
+    c.strokeStyle = '#2f4858';
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(8, 32);
+    c.quadraticCurveTo(4, 22, 12, 20);
+    c.moveTo(116, 32);
+    c.quadraticCurveTo(120, 22, 112, 20);
+    c.stroke();
   });
 }
 
-function stump(scene: Phaser.Scene) {
-  make(scene, 'stump', 74, 114, (c) => {
+/** Bote de basura grande (alto → saltar con todo). */
+function bin(scene: Phaser.Scene) {
+  make(scene, 'bin', 72, 112, (c) => {
     c.lineWidth = 3;
     c.strokeStyle = OUT;
+    // cuerpo
     c.beginPath();
-    c.moveTo(4, 112);
-    c.quadraticCurveTo(14, 100, 14, 80);
-    c.lineTo(16, 14);
-    c.lineTo(58, 14);
-    c.lineTo(60, 80);
-    c.quadraticCurveTo(60, 100, 70, 112);
+    c.moveTo(10, 26);
+    c.lineTo(62, 26);
+    c.lineTo(58, 108);
+    c.lineTo(14, 108);
     c.closePath();
-    c.fillStyle = '#80522f';
+    c.fillStyle = '#2a9d8f';
     c.fill();
     c.stroke();
-    c.strokeStyle = '#5e3a20';
-    c.lineWidth = 2;
-    [26, 37, 48].forEach((x) => {
+    c.strokeStyle = '#1f7a70';
+    c.lineWidth = 3;
+    [24, 36, 48].forEach((x) => {
       c.beginPath();
-      c.moveTo(x, 24);
-      c.lineTo(x + 1, 100);
+      c.moveTo(x, 36);
+      c.lineTo(x - (x - 36) * 0.1, 98);
       c.stroke();
     });
+    c.fillStyle = 'rgba(255,255,255,0.25)';
+    c.fillRect(14, 30, 6, 72);
+    // basura asomando
+    c.fillStyle = '#ffd166';
     c.beginPath();
-    c.ellipse(37, 14, 22, 9, 0, 0, Math.PI * 2);
-    c.fillStyle = '#e3b47c';
+    c.ellipse(26, 16, 10, 5, -0.5, 0, Math.PI * 2);
     c.fill();
+    blob(c, 46, 16, 7, '#e5e5e5', OUT, 2);
+    // tapa
     c.lineWidth = 3;
     c.strokeStyle = OUT;
+    roundRect(c, 4, 18, 64, 12, 5);
+    c.fillStyle = '#23867a';
+    c.fill();
     c.stroke();
-    c.strokeStyle = '#b5824e';
-    c.lineWidth = 1.5;
-    c.beginPath();
-    c.ellipse(37, 14, 12, 5, 0, 0, Math.PI * 2);
+    roundRect(c, 28, 12, 16, 7, 3);
+    c.fill();
     c.stroke();
-    // hongo pequeñito decorativo
-    c.fillStyle = '#f4ead5';
-    c.fillRect(54, 60, 5, 10);
-    c.fillStyle = '#ff7a7a';
+    // mosquita
+    blob(c, 58, 4, 2.5, OUT);
+    c.fillStyle = 'rgba(255,255,255,0.8)';
     c.beginPath();
-    c.ellipse(56.5, 60, 9, 6, 0, Math.PI, 0);
+    c.ellipse(56, 1, 3, 2, -0.5, 0, Math.PI * 2);
     c.fill();
   });
 }
 
-function branch(scene: Phaser.Scene) {
-  make(scene, 'branch', 160, 50, (c) => {
+/** Viga de obra a rayas colgando de cadenas (baja → deslizarse). */
+function barrier(scene: Phaser.Scene) {
+  make(scene, 'barrier', 170, 58, (c) => {
     c.lineWidth = 3;
     c.strokeStyle = OUT;
-    roundRect(c, 6, 14, 148, 26, 13);
-    c.fillStyle = '#7a4d2c';
-    c.fill();
-    c.stroke();
-    c.strokeStyle = '#5e3a20';
-    c.lineWidth = 2;
-    c.beginPath();
-    c.moveTo(20, 27);
-    c.lineTo(140, 27);
-    c.stroke();
-    // hojas colgando
-    const leaves = [18, 40, 62, 86, 108, 132];
-    leaves.forEach((x, i) => {
-      c.save();
-      c.translate(x, 40);
-      c.rotate((i % 2 ? 0.3 : -0.3) as number);
+    roundRect(c, 4, 6, 162, 30, 6);
+    c.save();
+    c.clip();
+    for (let x = -30; x < 180; x += 24) {
+      c.fillStyle = '#ffb703';
       c.beginPath();
-      c.ellipse(0, 6, 7, 11, 0, 0, Math.PI * 2);
-      c.fillStyle = i % 2 ? '#4fa865' : '#3f8f55';
+      c.moveTo(x, 6);
+      c.lineTo(x + 12, 6);
+      c.lineTo(x + 42, 36);
+      c.lineTo(x + 30, 36);
+      c.closePath();
       c.fill();
-      c.restore();
-    });
-    blob(c, 30, 14, 9, '#5cb85c');
-    blob(c, 120, 13, 10, '#6cc76a');
-  });
-  make(scene, 'vine', 14, 64, (c) => {
-    c.strokeStyle = '#3f7d3c';
-    c.lineWidth = 4;
-    c.beginPath();
-    c.moveTo(7, 0);
-    c.quadraticCurveTo(11, 16, 7, 32);
-    c.quadraticCurveTo(3, 48, 7, 64);
+    }
+    c.restore();
+    c.fillStyle = 'rgba(0,0,0,0)';
+    roundRect(c, 4, 6, 162, 30, 6);
     c.stroke();
-    c.fillStyle = '#5cb85c';
+    // letrero de precaución colgando
     c.beginPath();
-    c.ellipse(11, 20, 4, 6, 0.6, 0, Math.PI * 2);
+    c.moveTo(85, 36);
+    c.lineTo(101, 56);
+    c.lineTo(69, 56);
+    c.closePath();
+    c.fillStyle = '#ffd166';
     c.fill();
+    c.stroke();
+    c.fillStyle = OUT;
+    c.fillRect(83.5, 42, 3, 7);
+    c.fillRect(83.5, 51, 3, 3);
+  });
+  make(scene, 'chain', 14, 32, (c) => {
+    c.strokeStyle = '#8d99ae';
+    c.lineWidth = 3;
     c.beginPath();
-    c.ellipse(3, 50, 4, 6, -0.6, 0, Math.PI * 2);
-    c.fill();
+    c.ellipse(7, 8, 4, 7, 0, 0, Math.PI * 2);
+    c.stroke();
+    c.strokeStyle = '#6c7a91';
+    c.beginPath();
+    c.moveTo(7, 15);
+    c.lineTo(7, 25);
+    c.stroke();
+    c.strokeStyle = '#8d99ae';
+    c.beginPath();
+    c.ellipse(7, 26, 2, 6, 0, 0, Math.PI * 2);
+    c.stroke();
   });
 }
 
-function mushroom(scene: Phaser.Scene) {
-  make(scene, 'mushroom', 92, 78, (c) => {
+/** Cono naranja (decoración junto a las alcantarillas abiertas). */
+function cone(scene: Phaser.Scene) {
+  make(scene, 'cone', 34, 44, (c) => {
+    c.lineWidth = 2.5;
+    c.strokeStyle = OUT;
+    c.beginPath();
+    c.moveTo(17, 2);
+    c.lineTo(29, 38);
+    c.lineTo(5, 38);
+    c.closePath();
+    c.fillStyle = '#ff7b00';
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.moveTo(12, 18);
+    c.lineTo(22, 18);
+    c.lineTo(24, 25);
+    c.lineTo(10, 25);
+    c.closePath();
+    c.fill();
+    roundRect(c, 1, 36, 32, 7, 3);
+    c.fillStyle = '#ff7b00';
+    c.fill();
+    c.stroke();
+  });
+}
+
+/** Trampolín (rebota alto, no hace daño). */
+function trampoline(scene: Phaser.Scene) {
+  make(scene, 'trampoline', 100, 60, (c) => {
     c.lineWidth = 3;
     c.strokeStyle = OUT;
-    roundRect(c, 33, 38, 26, 38, 9);
-    c.fillStyle = '#f6ecd6';
-    c.fill();
-    c.stroke();
+    // patas
+    c.strokeStyle = '#2f4858';
+    c.lineWidth = 5;
     c.beginPath();
-    c.moveTo(4, 44);
-    c.quadraticCurveTo(6, 2, 46, 2);
-    c.quadraticCurveTo(86, 2, 88, 44);
-    c.quadraticCurveTo(46, 54, 4, 44);
-    c.closePath();
-    c.fillStyle = '#ff5a5f';
-    c.fill();
+    c.moveTo(14, 24);
+    c.lineTo(8, 58);
+    c.moveTo(86, 24);
+    c.lineTo(92, 58);
+    c.moveTo(50, 28);
+    c.lineTo(50, 58);
     c.stroke();
-    [
-      [26, 22, 7],
-      [52, 14, 6],
-      [68, 30, 6],
-      [42, 34, 4],
-    ].forEach(([x, y, r]) => blob(c, x, y, r, '#ffffff'));
-    // carita feliz
-    blob(c, 40, 56, 2.5, OUT);
-    blob(c, 52, 56, 2.5, OUT);
-    c.strokeStyle = OUT;
+    // resortes
+    c.strokeStyle = '#adb5bd';
     c.lineWidth = 2;
+    for (let x = 14; x <= 86; x += 12) {
+      c.beginPath();
+      c.moveTo(x, 18);
+      c.lineTo(x + 3, 22);
+      c.lineTo(x - 3, 25);
+      c.lineTo(x, 29);
+      c.stroke();
+    }
+    // lona
+    c.lineWidth = 3;
+    c.strokeStyle = OUT;
     c.beginPath();
-    c.arc(46, 60, 4, 0.2, Math.PI - 0.2);
+    c.ellipse(50, 16, 48, 12, 0, 0, Math.PI * 2);
+    c.fillStyle = '#4361ee';
+    c.fill();
     c.stroke();
+    c.beginPath();
+    c.ellipse(50, 15, 36, 7, 0, 0, Math.PI * 2);
+    c.fillStyle = '#1b1f3b';
+    c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.3)';
+    c.beginPath();
+    c.ellipse(40, 12, 14, 3, -0.1, 0, Math.PI * 2);
+    c.fill();
   });
 }
 
@@ -429,6 +544,30 @@ function bone(scene: Phaser.Scene) {
     c.fillRect(8, 8, 24, 6);
     c.fillStyle = 'rgba(255,255,255,0.9)';
     c.fillRect(12, 8.5, 10, 2);
+  });
+}
+
+/** Moneda dorada con estrella (la moneda "rara"). */
+function goldCoin(scene: Phaser.Scene) {
+  make(scene, 'coin', 34, 34, (c) => {
+    blob(c, 17, 17, 15, '#e09f00', '#8a5a00', 2.5);
+    blob(c, 17, 16, 12.5, '#ffc93c');
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const rr = i % 2 ? 3.6 : 8;
+      c.lineTo(17 + Math.cos(a) * rr, 16.5 + Math.sin(a) * rr);
+    }
+    c.closePath();
+    c.fillStyle = '#fff3b0';
+    c.fill();
+    c.strokeStyle = '#d18f00';
+    c.lineWidth = 1.5;
+    c.stroke();
+    c.fillStyle = 'rgba(255,255,255,0.8)';
+    c.beginPath();
+    c.ellipse(11, 9, 3, 1.6, -0.7, 0, Math.PI * 2);
+    c.fill();
   });
 }
 
@@ -561,15 +700,17 @@ function fx(scene: Phaser.Scene) {
 
 export function createTextures(scene: Phaser.Scene) {
   sky(scene);
-  farHills(scene);
-  midTrees(scene);
-  nearBush(scene);
+  skyline(scene);
+  buildings(scene);
+  streetProps(scene);
   ground(scene);
-  log(scene);
-  stump(scene);
-  branch(scene);
-  mushroom(scene);
+  bench(scene);
+  bin(scene);
+  barrier(scene);
+  cone(scene);
+  trampoline(scene);
   bone(scene);
+  goldCoin(scene);
   goose(scene);
   fx(scene);
 }

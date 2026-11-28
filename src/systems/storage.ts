@@ -2,12 +2,13 @@ const KEY = 'hana-runner-v1';
 
 export interface SaveData {
   best: number; // metros
-  bones: number; // total acumulado (para la tienda)
+  bones: number; // huesitos acumulados (para la tienda)
+  gold: number; // monedas doradas acumuladas
   muted: boolean;
   runs: number;
 }
 
-const defaults: SaveData = { best: 0, bones: 0, muted: false, runs: 0 };
+const defaults: SaveData = { best: 0, bones: 0, gold: 0, muted: false, runs: 0 };
 
 let cache: SaveData | null = null;
 

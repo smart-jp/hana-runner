@@ -11,10 +11,12 @@ Endless runner casual para iPhone, hecho como PWA. Hana y su perrito Boston terr
 | Deslizar hacia abajo | Barrida (en el aire: cae rápido y se barre al aterrizar) |
 | Teclado | Espacio/↑ saltar · ↓ barrida · P pausa |
 
-- **Huesitos 🦴**: la moneda del juego (se guardan para la tienda de la fase 2).
+- **Huesitos 🦴**: premio común (filas y arcos).
+- **Monedas doradas ⭐**: premio raro: en la cima de algunos arcos, encima de los trampolines y en filas altas que piden doble salto. Ambos se guardan para la tienda de la fase 2.
 - **Imán del perrito 🧲**: cada 18 s el perrito atrae los huesitos cercanos durante 6 s.
 - **Segunda vida 🐶❤️**: una vez por partida, si Hana choca o se cae, el perrito la rescata.
-- **Hongos rojos**: rebotan muy alto y devuelven el doble salto.
+- **Obstáculos de ciudad**: bancas y botes de basura (saltar), vigas de obra colgando (barrerse), alcantarillas abiertas (saltar).
+- **Trampolines**: rebotan muy alto y devuelven el doble salto.
 
 ## Desarrollo
 
@@ -52,7 +54,7 @@ src/
   config/assets.ts        sprites PNG/WebP y su tamaño en pantalla
   scenes/                 Boot, Menu, Game, GameOver, Shop
   entities/               Player, Dog, Goose, Obstacle, Coin
-  systems/                textures (arte por código), background (parallax),
+  systems/                textures (arte por código: ciudad, obstáculos, premios, ganso), background (parallax),
                           audio (Web Audio), storage (localStorage), viewport, ui
 art/
   raw/                    imágenes originales de Higgsfield (fondo verde)
@@ -73,10 +75,13 @@ Escenas, loader, animaciones por spritesheet, tweens y un renderer WebGL que man
   .venv/bin/python art/tools/export_game_assets.py .
   ```
   Ajusta alturas en `src/config/assets.ts` si hace falta.
-- **Escenario / obstáculos / huesitos / ganso**: se dibujan en `src/systems/textures.ts`. Para usar un PNG, cárgalo en `BootScene` con la misma clave (`log`, `stump`, `bone`, `goose0`…) y quita su función de dibujo.
+- **Escenario / obstáculos / premios / ganso**: se dibujan en `src/systems/textures.ts`. Para usar un PNG, cárgalo en `BootScene` con la misma clave (`bench`, `bin`, `barrier`, `trampoline`, `bone`, `coin`, `goose0`…) y quita su función de dibujo.
+- **Ícono**: reemplaza `art/icon_source.jpg` y vuelve a correr el script.
 
 ## Roadmap
 
-- [x] MVP: mecánicas, zona Bosque mágico, perrito (imán + segunda vida), ganso, PWA instalable
-- [ ] Zonas Pueblo de tejados y Cielo de nubes con transición
+- [x] MVP: mecánicas, zona Ciudad, perrito (imán + segunda vida), ganso, PWA instalable
+- [x] Dos premios: huesitos y monedas doradas
+- [ ] Animación de carrera del perrito (sprites)
+- [ ] Más zonas (tejados, cielo de nubes) con transición
 - [ ] Tienda (ropa, collares), 3 perritos desbloqueables, misiones

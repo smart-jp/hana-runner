@@ -1,13 +1,13 @@
 import Phaser from 'phaser';
 import { SPRITES, TEX_RES } from '../config/assets';
-import { ForestBackground, DEPTH } from '../systems/background';
+import { CityBackground, DEPTH } from '../systems/background';
 import { WORLD_W, layout, setupCamera } from '../systems/viewport';
-import { text, button, iconButton } from '../systems/ui';
+import { text, button, iconButton, currencyRow } from '../systems/ui';
 import { sfx } from '../systems/audio';
 import { load } from '../systems/storage';
 
 export class MenuScene extends Phaser.Scene {
-  private bg!: ForestBackground;
+  private bg!: CityBackground;
 
   constructor() {
     super('Menu');
@@ -17,7 +17,7 @@ export class MenuScene extends Phaser.Scene {
     setupCamera(this);
     const L = layout();
     const groundY = Math.round(L.worldH * 0.66);
-    this.bg = new ForestBackground(this, groundY, L.worldH);
+    this.bg = new CityBackground(this, groundY, L.worldH);
     const data = load();
 
     // título
@@ -39,11 +39,15 @@ export class MenuScene extends Phaser.Scene {
     this.tweens.add({ targets: dog, scaleY: dog.scaleY * 1.05, yoyo: true, repeat: -1, duration: 400 });
 
     // invitación
-    const tap = text(this, WORLD_W / 2, groundY + 90, 'Toca para jugar', 40, '#ffe08a', '#5e3c24').setDepth(DEPTH.hud);
+    const tap = text(this, WORLD_W / 2, groundY + 90, 'Toca para jugar', 40, '#ffe08a', '#2b2f38').setDepth(DEPTH.hud);
     this.tweens.add({ targets: tap, scale: 1.08, yoyo: true, repeat: -1, duration: 650, ease: 'Sine.easeInOut' });
-    text(this, WORLD_W / 2, groundY + 145, `Récord: ${data.best} m   ·   🦴 ${data.bones}`, 24, '#fff6e0', '#5e3c24').setDepth(DEPTH.hud);
+    text(this, WORLD_W / 2, groundY + 145, `Récord: ${data.best} m`, 24, '#ffffff', '#2b2f38').setDepth(DEPTH.hud);
+    currencyRow(this, WORLD_W / 2, groundY + 182, [
+      { icon: 'bone', label: `${data.bones}` },
+      { icon: 'coin', label: `${data.gold}` },
+    ], 24).setDepth(DEPTH.hud);
 
-    button(this, WORLD_W / 2, groundY + 230, 220, 64, '🛍 Tienda', () => this.scene.start('Shop'), {
+    button(this, WORLD_W / 2, groundY + 260, 220, 64, '🛍 Tienda', () => this.scene.start('Shop'), {
       color: 0x8ecae6,
       shade: 0x4f97b8,
     }).setDepth(DEPTH.hud);

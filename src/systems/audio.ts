@@ -95,6 +95,11 @@ class Sfx {
     this.tone(1180, 0.07, 'square', 0.08);
     this.tone(1580, 0.1, 'square', 0.08, undefined, 0.05);
   }
+  coin() {
+    this.tone(988, 0.08, 'square', 0.09);
+    this.tone(1319, 0.22, 'square', 0.09, undefined, 0.07);
+    this.tone(2637, 0.18, 'sine', 0.05, undefined, 0.07);
+  }
   bounce() {
     this.tone(220, 0.25, 'sine', 0.3, 880);
   }

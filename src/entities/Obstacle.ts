@@ -4,63 +4,61 @@ import { DIFFICULTY as D } from '../config/difficulty';
 import { DEPTH } from '../systems/background';
 import type { Rect } from './Player';
 
-export type ObstacleKind = 'log' | 'stump' | 'branch' | 'gap' | 'mushroom';
+export type ObstacleKind = 'bench' | 'bin' | 'barrier' | 'hole' | 'trampoline';
 
 /**
- * Un obstáculo del bosque. x es el borde izquierdo en coordenadas del mundo.
- * - log / stump: altos → saltar
- * - branch: rama baja con lianas → deslizarse
- * - gap: hueco en el suelo → saltar
- * - mushroom: hongo que rebota (no hace daño)
+ * Un obstáculo de la ciudad. x es el borde izquierdo en coordenadas del mundo.
+ * - bench (banca) / bin (bote de basura): altos → saltar
+ * - barrier: viga de obra colgando → deslizarse
+ * - hole: alcantarilla abierta → saltar
+ * - trampoline: rebota alto (no hace daño)
  */
 export class Obstacle {
   readonly kind: ObstacleKind;
   x: number;
   readonly w: number;
   private objs: Phaser.GameObjects.GameObject[] = [];
-  private groundY: number;
   private mainImg?: Phaser.GameObjects.Image;
   private hit: { dx: number; y: number; w: number; h: number } | null = null;
   bouncedAt = -10;
 
-  constructor(scene: Phaser.Scene, kind: ObstacleKind, x: number, groundY: number, worldH: number, gapW = 140) {
+  constructor(scene: Phaser.Scene, kind: ObstacleKind, x: number, groundY: number, _worldH: number, holeW = 140) {
     this.kind = kind;
     this.x = x;
-    this.groundY = groundY;
-    const img = (key: string) => {
-      const i = scene.add.image(x, groundY + 3, key).setOrigin(0, 1).setScale(1 / TEX_RES).setDepth(DEPTH.obstacle);
+    const img = (key: string, ox = 0, depth: number = DEPTH.obstacle) => {
+      const i = scene.add.image(x + ox, groundY + 3, key).setOrigin(0, 1).setScale(1 / TEX_RES).setDepth(depth);
       this.objs.push(i);
-      this.mainImg = i;
       return i;
     };
     const ins = D.obstacleInset;
     switch (kind) {
-      case 'log':
-        img('log');
-        this.w = 92;
-        this.hit = { dx: 6 + ins, y: groundY - 54 + ins, w: 76 - ins * 2, h: 54 - ins };
+      case 'bench':
+        this.mainImg = img('bench');
+        this.w = 124;
+        this.hit = { dx: 6 + ins, y: groundY - 62 + ins, w: 112 - ins * 2, h: 62 - ins };
         break;
-      case 'stump':
-        img('stump');
-        this.w = 74;
-        this.hit = { dx: 14 + ins / 2, y: groundY - 104 + ins, w: 46 - ins, h: 104 - ins };
+      case 'bin':
+        this.mainImg = img('bin');
+        this.w = 72;
+        this.hit = { dx: 10 + ins / 2, y: groundY - 100 + ins, w: 52 - ins, h: 100 - ins };
         break;
-      case 'mushroom':
-        img('mushroom');
-        this.w = 92;
-        this.hit = { dx: 8, y: groundY - 72, w: 76, h: 72 };
+      case 'trampoline':
+        this.mainImg = img('trampoline');
+        this.w = 100;
+        this.hit = { dx: 6, y: groundY - 58, w: 88, h: 58 };
         break;
-      case 'branch': {
-        const leavesBottom = groundY - 60;
-        const b = img('branch');
-        b.y = leavesBottom;
-        this.w = 160;
+      case 'barrier': {
+        const bottom = groundY - 72;
+        const b = img('barrier');
+        b.y = bottom + 20; // el letrerito cuelga 20 px por debajo de la viga
+        this.mainImg = b;
+        this.w = 170;
         // todo lo de arriba bloquea: no se puede saltar por encima
-        this.hit = { dx: 10, y: -400, w: 140, h: leavesBottom - 6 + 400 };
-        const top = leavesBottom - 50 + 14;
-        [28, 128].forEach((vx) => {
+        this.hit = { dx: 8, y: -400, w: 154, h: bottom - 2 + 400 };
+        const top = bottom - 30;
+        [22, 148].forEach((vx) => {
           const v = scene.add
-            .tileSprite(x + vx, 0, 14, top, 'vine')
+            .tileSprite(x + vx, 0, 14, top, 'chain')
             .setOrigin(0.5, 0)
             .setTileScale(1 / TEX_RES)
             .setDepth(DEPTH.obstacle - 0.1);
@@ -68,22 +66,27 @@ export class Obstacle {
         });
         break;
       }
-      case 'gap': {
-        this.w = gapW;
+      case 'hole': {
+        this.w = holeW;
         const g = scene.add.graphics({ x }).setDepth(DEPTH.pit);
-        const depth = worldH - groundY + 10;
-        g.fillStyle(0x1d120a, 1);
-        g.fillRect(0, groundY - 4, gapW, depth);
-        g.fillStyle(0x3a2416, 1);
-        g.fillRect(0, groundY - 4, 10, depth);
-        g.fillRect(gapW - 10, groundY - 4, 10, depth);
-        g.fillStyle(0x2a1a0f, 1);
-        g.fillRect(0, groundY + 30, gapW, 20);
-        // bordes de pasto
-        g.fillStyle(0x5cb85c, 1);
-        g.fillRoundedRect(-6, groundY - 4, 20, 14, 6);
-        g.fillRoundedRect(gapW - 14, groundY - 4, 20, 14, 6);
+        // pozo: termina redondeado dentro de la calle (no atraviesa toda la pantalla)
+        const depth = 200;
+        g.fillStyle(0x2b2f38, 1);
+        g.fillRoundedRect(-4, groundY - 4, holeW + 8, depth + 8, { tl: 0, tr: 0, bl: 26, br: 26 });
+        g.fillStyle(0x15171c, 1);
+        g.fillRoundedRect(4, groundY - 4, holeW - 8, depth, { tl: 0, tr: 0, bl: 20, br: 20 });
+        // escalones de la alcantarilla
+        g.fillStyle(0x5c6370, 1);
+        for (let y = groundY + 30; y < groundY + depth - 20; y += 34) g.fillRect(16, y, 22, 5);
+        // borde rayado de obra
+        for (let sx = 0; sx < holeW; sx += 20) {
+          g.fillStyle((sx / 20) % 2 ? 0xffffff : 0xff7b00, 1);
+          g.fillRect(sx, groundY - 4, Math.min(20, holeW - sx), 7);
+        }
         this.objs.push(g);
+        // conos a los lados
+        img('cone', -30, DEPTH.obstacle);
+        img('cone', holeW - 4, DEPTH.obstacle);
         break;
       }
     }
@@ -94,7 +97,7 @@ export class Obstacle {
   }
 
   get isHazard() {
-    return this.kind !== 'mushroom';
+    return this.kind !== 'trampoline';
   }
 
   move(dx: number) {
@@ -108,8 +111,8 @@ export class Obstacle {
   }
 
   /** ¿x está dentro del hueco (sin suelo)? Con margen para que los bordes sean amables. */
-  gapContains(px: number) {
-    return this.kind === 'gap' && px > this.x + 14 && px < this.right - 10;
+  holeContains(px: number) {
+    return this.kind === 'hole' && px > this.x + 14 && px < this.right - 10;
   }
 
   squash(scene: Phaser.Scene) {
@@ -118,7 +121,7 @@ export class Obstacle {
     scene.tweens.add({
       targets: this.mainImg,
       scaleY: { from: base * 0.7, to: base },
-      scaleX: { from: base * 1.2, to: base },
+      scaleX: { from: base * 1.15, to: base },
       duration: 380,
       ease: 'Elastic.easeOut',
     });
@@ -134,9 +137,5 @@ export class Obstacle {
   destroy() {
     for (const o of this.objs) o.destroy();
     this.objs = [];
-  }
-
-  get groundLevel() {
-    return this.groundY;
   }
 }

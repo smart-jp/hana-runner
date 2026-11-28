@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { FONT } from '../config/assets';
+import { FONT, TEX_RES } from '../config/assets';
 import { layout } from './viewport';
 import { sfx } from './audio';
 
@@ -105,4 +105,37 @@ export function iconButton(scene: Phaser.Scene, x: number, y: number, icon: stri
   c.on('pointerout', () => c.setScale(1));
   (c as any).setIcon = (s: string) => t.setText(s);
   return c as Phaser.GameObjects.Container & { setIcon: (s: string) => void };
+}
+
+/** Fila centrada con huesitos y monedas doradas usando los dibujos del juego (no emojis). */
+export function currencyRow(
+  scene: Phaser.Scene,
+  cx: number,
+  y: number,
+  parts: { icon: 'bone' | 'coin'; label: string }[],
+  size = 26,
+  color = '#ffffff',
+  stroke = '#2b2f38',
+) {
+  const c = scene.add.container(cx, y);
+  let x = 0;
+  const gap = size * 0.9;
+  parts.forEach((p, i) => {
+    const img = scene.add.image(x, 0, p.icon).setOrigin(0, 0.5);
+    img.setScale((size * (p.icon === 'bone' ? 1.25 : 1.05)) / (img.width / TEX_RES) / TEX_RES);
+    x += img.displayWidth + size * 0.25;
+    const t = text(scene, x, 0, p.label, size, color, stroke).setOrigin(0, 0.5);
+    x += t.width + (i < parts.length - 1 ? gap : 0);
+    c.add([img, t]);
+  });
+  c.iterate((o: any) => (o.x -= x / 2));
+  return c;
+}
+
+/** Ícono + número alineado a la izquierda (para el HUD). Devuelve el texto para actualizarlo. */
+export function counter(scene: Phaser.Scene, x: number, y: number, icon: 'bone' | 'coin', size: number, color = '#ffffff') {
+  const img = scene.add.image(x, y, icon).setOrigin(0, 0.5);
+  img.setScale((size * (icon === 'bone' ? 1.25 : 1.05)) / img.width);
+  const t = text(scene, x + img.displayWidth + 8, y, '0', size, color).setOrigin(0, 0.5);
+  return { img, t };
 }
